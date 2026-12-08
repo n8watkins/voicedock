@@ -21,12 +21,12 @@ Two real bugs were found and fixed in PR #22; the rest are low-severity hardenin
    Fix: the server counts as the tray's own only while the child it spawned runs, or when the server answering `/health` reports the recorded pid; the pid file is cleared when the child exits.
    The rule is a tested pure helper, `isManagedServer` in `tray-core.js`.
 2. **Low: the n8voice Node copy was not git-ignored** (`.gitignore:13`).
-   N8 Tray's n8voice module copies `node.exe` to `servers/piper/voicedock-piper.exe` (about 80 MB, present in the deployed copy on the owner's PC); only the retired n8piper name was ignored, so `git add -A` there would commit it.
+   Traybay's n8voice module copies `node.exe` to `servers/piper/voicedock-piper.exe` (about 80 MB, present in the deployed copy on the owner's PC); only the retired n8piper name was ignored, so `git add -A` there would commit it.
 
 ## Findings not fixed
 
 1. **Low: a non-loopback host is accepted silently** (`servers/kokoro/server.py:55`, `servers/piper/config.js:8`).
-   `KOKORO_HOST` and `HOST` are taken as given, and N8 Tray's n8voice passes its `piper.host` setting straight into `HOST`.
+   `KOKORO_HOST` and `HOST` are taken as given, and Traybay's n8voice passes its `piper.host` setting straight into `HOST`.
    Requests without an `Origin` header are allowed by design, so a host of `0.0.0.0` would let anyone on the LAN use `/tts`.
    Suggestion: refuse non-loopback hosts unless an explicit opt-in variable is set, and log the bind address at start.
 2. **Low: concurrent `/tts` requests share one Kokoro instance without a lock** (`servers/kokoro/server.py:314-325`, `:533`).
@@ -40,7 +40,7 @@ Two real bugs were found and fixed in PR #22; the rest are low-severity hardenin
    Suggestion: tell "missing" from "unreadable", and keep an unreadable file untouched.
 5. **Info: launch at login installs itself on the first run without asking** (`servers/piper/tray/voicedock-tray.js:391-394`).
    Deliberate and documented, and the toggle is respected afterwards; for a generic user a first-run notice or an opt-in would be friendlier.
-   On a PC that runs N8 Tray, the N8 Tray module should stay the only VoiceDock UI.
+   On a PC that runs Traybay, the Traybay module should stay the only VoiceDock UI.
 6. **Info: memory figures mix measures.**
    Node's RSS for the Piper server, working set (`tasklist`) for its readers on Windows, `VmRSS` for Kokoro.
    Consistent within each engine and fine for the history and report; worth one sentence in `docs/API.md`.

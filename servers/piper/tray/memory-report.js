@@ -7,7 +7,7 @@
 //   node memory-report.js <csv dir> [--out <file.html>] [--open] [--now <ISO time>]
 //
 // Reads the memory-YYYY-MM-DD.csv files written by the VoiceDock tray or the
-// n8voice N8 Tray module (format in memory-history.js). No dependencies.
+// n8voice Traybay module (format in memory-history.js). No dependencies.
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');

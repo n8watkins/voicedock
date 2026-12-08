@@ -52,8 +52,8 @@ Do these together, in this order, so links never break for long.
    The extension ID stays the same, so users update in place and keep their settings.
    The store reviews title changes; a title that mentions "Piper" and "Kokoro" as engines is fine, but don't use either as the product name.
    The new version adds the `http://127.0.0.1:7478/*` host permission; it is the same host as the existing 7477 permission, so Chrome shouldn't show a new permission warning, but check the dashboard's permission preview before publishing.
-4. **N8 Tray module**: done.
-   `n8voice` (shown as "VoiceDock", in `C:\Users\natha\scripts\n8tray\n8voice`) replaced `n8piper` on 2026-11-02; see `docs/TRAY_PLAN.md`.
+4. **Traybay module**: done.
+   `n8voice` (shown as "VoiceDock", in the PowerShell tray's `n8voice` folder) replaced `n8piper` on 2026-11-02; see `docs/TRAY_PLAN.md`.
 5. **Windows folders**: done.
    Chrome loads the unpacked extension from `C:\Users\natha\Extensions\voicedock` (see `UPDATE_WINDOWS_SERVER.md`).
    An unpacked extension's ID comes from its folder path, so renaming that folder resets the locally loaded extension's settings.

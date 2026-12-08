@@ -4,7 +4,7 @@
  * An engine that exits on its own with an error, or while starting, counts as
  * a crash. The next start waits 1, 2, 4 ... 60 s after repeated crashes, and
  * after 5 crashes in 10 minutes the engine is "failed" until it is started by
- * hand (N8 Tray's engine.start) or the hub restarts.
+ * hand (Traybay's engine.start) or the hub restarts.
  */
 
 const CRASH_WINDOW_MS = 10 * 60_000;

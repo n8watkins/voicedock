@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Signs the engine catalog (servers/catalog/engines.json) with the VoiceDock
-// catalog key, in minisign's format, so the hub (and N8 Tray) install only
+// catalog key, in minisign's format, so the hub (and Traybay) install only
 // downloads the owner listed.
 //
 //   node tools/catalog-sign.mjs sign      sign engines.json (bumps nothing: edit "serial" first)

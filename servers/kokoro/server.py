@@ -292,7 +292,7 @@ def iso_utc_ms(timestamp: float | None) -> str | None:
 class ProcessReporter:
     """The processes this server runs as, for the hub's resource report.
 
-    The VoiceDock hub reports every process it owns to N8 Tray (contract v2,
+    The VoiceDock hub reports every process it owns to Traybay (contract 3,
     resources): pid, creation time, parent, memory and CPU. Node cannot read
     those for another process cheaply on Windows, so Kokoro reports its own.
     On Windows a uv venv's python.exe is a small launcher that runs the real

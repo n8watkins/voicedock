@@ -1,9 +1,9 @@
 /**
- * The hub's own process facts for the N8 Tray status document (contract v2,
+ * The hub's own process facts for the Traybay status document (contract 3,
  * resources): when this process started, its memory and its CPU share.
  *
  * Start time: on Linux it comes from /proc (the kernel's own figure, which is
- * what N8 Tray compares against); elsewhere from Node's uptime, which is
+ * what Traybay compares against); elsewhere from Node's uptime, which is
  * within a few milliseconds of the OS creation time.
  */
 

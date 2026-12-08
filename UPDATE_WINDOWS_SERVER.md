@@ -9,8 +9,8 @@ Checked 2026-11-09 (Kokoro moved from WSL to Windows that day).
 | --- | --- |
 | Chrome extension | Loaded unpacked from `C:\Users\natha\Extensions\voicedock` (VoiceDock 1.1.0) |
 | Hub (and Piper) | `C:\Users\natha\Projects\Tools\voicedock\servers\piper`, a clone of this repo, on `http://127.0.0.1:7477`. The extension talks only to it (docs/API.md). |
-| N8 Tray manifest | `%LOCALAPPDATA%\N8Tray\modules\voicedock.json`, written by `node n8tray-manifest.js install`; the hub's token is `%LOCALAPPDATA%\N8Tray\run\voicedock.token` |
-| How Piper starts | N8 Tray module `n8voice` (VoiceDock), which reads `piper.path` from `C:\Users\natha\scripts\n8tray\n8voice\config\settings.json` and runs `server.js` with a named Node copy, `voicedock-piper.exe` |
+| Traybay manifest | `%LOCALAPPDATA%\Traybay\modules\voicedock.json`, written by `node traybay-manifest.js install`; the hub's token is `%LOCALAPPDATA%\Traybay\run\voicedock.token` |
+| How Piper starts | Traybay module `n8voice` (VoiceDock), which reads `piper.path` from `n8voice\config\settings.json` in the PowerShell tray's folder and runs `server.js` with a named Node copy, `voicedock-piper.exe` |
 | Piper binary and voices | `...\servers\piper\piper\` (`piper.exe`, DLLs, `espeak-ng-data\`, the `.onnx` voices); gitignored, they exist only there |
 | Kokoro | Native on Windows: `C:\Users\natha\Projects\Tools\voicedock\servers\kokoro` (uv environment in `.venv`, models in `models\`), on `http://127.0.0.1:7478`. Not running by default: the Piper server starts it on the first Kokoro read and stops it after 30 idle minutes; its log is `servers\piper\logs\kokoro.log`. |
 
@@ -39,10 +39,10 @@ cd C:\Users\natha\Projects\Tools\voicedock
 git pull
 cd servers\piper
 npm ci
-node n8tray-manifest.js install
+node traybay-manifest.js install
 ```
 
-Then restart VoiceDock from N8 Tray (**Stop VoiceDock**, then **Start VoiceDock**) and check `Invoke-RestMethod http://127.0.0.1:7477/health`.
+Then restart VoiceDock from Traybay (**Stop VoiceDock**, then **Start VoiceDock**) and check `Invoke-RestMethod http://127.0.0.1:7477/health`.
 
 ## Update Kokoro
 

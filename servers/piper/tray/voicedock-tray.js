@@ -20,11 +20,11 @@
 // Had an older name (tray/piper-tray.js) up to VoiceDock 1.1; that tray's
 // startup entry is replaced by "VoiceDock Tray" on first run.
 //
-// Hosted by N8 Tray: while N8 Tray's lease (%LOCALAPPDATA%\N8Tray\run\host.json,
+// Hosted by Traybay: while Traybay's lease (%LOCALAPPDATA%\Traybay\run\host.json,
 // written every 5 s) is fresh and lists "voicedock", this tray shows no icon,
-// starts no Piper and records no memory: N8 Tray runs VoiceDock then. It
-// reads the lease every 5 s; when the lease goes stale (N8 Tray quit or
-// crashed) the icon comes back within about 15 s, and when N8 Tray returns it
+// starts no Piper and records no memory: Traybay runs VoiceDock then. It
+// reads the lease every 5 s; when the lease goes stale (Traybay quit or
+// crashed) the icon comes back within about 15 s, and when Traybay returns it
 // goes away again (a Piper server this tray started keeps running, and N8
 // Tray adopts it). See tray-core.js, "Host lease".
 //

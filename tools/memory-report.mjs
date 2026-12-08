@@ -5,7 +5,7 @@
 //   node tools/memory-report.mjs <csv dir> [--out <file.html>] [--open] [--now <ISO time>]
 //
 // The CSV files come from the VoiceDock tray ("Record memory history") or the
-// n8voice N8 Tray module; on Windows they are under %APPDATA%\VoiceDock\memory
+// n8voice Traybay module; on Windows they are under %APPDATA%\VoiceDock\memory
 // (from WSL: /mnt/c/Users/<you>/AppData/Roaming/VoiceDock/memory). The report
 // is one self-contained HTML file. The logic lives with the tray, in
 // servers/piper/tray/memory-report.js, so both produce the same page.

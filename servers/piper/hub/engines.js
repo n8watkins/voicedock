@@ -1,6 +1,6 @@
 /**
  * The engine hub: which engines exist, what state each is in, and the policy
- * that decides when a heavy engine runs (the N8 Tray plan, section 5.2).
+ * that decides when a heavy engine runs (the Traybay plan, section 5.2).
  *
  * - Start on demand. No engine process runs at hub start. A read (or a warm
  *   request when the popup opens) starts a heavy engine.
@@ -16,8 +16,8 @@
  *   (POST /presence), N minutes without one (default 5) stop every heavy
  *   engine that is not speaking. A hub that never got a heartbeat (an older
  *   extension) leaves that to the idle timers.
- * - Memory pressure (pushed by N8 Tray, POST /n8/v2/pressure, or read by the
- *   hub itself without N8 Tray, hub/pressure.js): attention releases idle
+ * - Memory pressure (pushed by Traybay, POST /traybay/v3/pressure, or read by the
+ *   hub itself without Traybay, hub/pressure.js): attention releases idle
  *   models and refuses warm-ups; problem stops every heavy engine that is not
  *   speaking and refuses to start one ("low-memory").
  * - Memory caps per engine (plan 5.6): over its soft cap (Kokoro 900 MB,
@@ -25,7 +25,7 @@
  *   is not speaking, and the next read starts it fresh; over its hard cap
  *   (1.5 times the soft one) it is stopped at once, even mid-read.
  *
- * The hub works the same with or without N8 Tray. Engines report their state
+ * The hub works the same with or without Traybay. Engines report their state
  * in the contract's vocabulary (ready, idle, starting, failed, not-installed,
  * needs-setup); the extension turns those into its words.
  */

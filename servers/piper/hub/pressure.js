@@ -1,6 +1,6 @@
 /**
- * Memory pressure without N8 Tray (plan section 5.5): the hub reads the
- * computer's free memory itself, every 10 s, with the same defaults N8 Tray
+ * Memory pressure without Traybay (plan section 5.5): the hub reads the
+ * computer's free memory itself, every 10 s, with the same defaults Traybay
  * uses on Windows:
  *
  *   attention  free below 3 GiB for 10 s    (VOICEDOCK_MEMORY_ATTENTION_GIB)
@@ -10,9 +10,9 @@
  * hysteresis (back to ok above 3.3 GiB after attention, above 1.65 GiB
  * after problem), so engines don't flap between start and stop.
  *
- * N8 Tray knows more (WSL, every app's tree), so once it has pushed a level
- * (POST /n8/v2/pressure) and its host lease is fresh, its word stands and
- * this monitor only watches. When N8 Tray goes away, the monitor takes over
+ * Traybay knows more (WSL, every app's tree), so once it has pushed a level
+ * (POST /traybay/v3/pressure) and its host lease is fresh, its word stands and
+ * this monitor only watches. When Traybay goes away, the monitor takes over
  * again. VOICEDOCK_MEMORY_WATCH=0 turns the monitor off.
  */
 
@@ -41,7 +41,7 @@ function levelFor(free, current, { attentionGiB, problemGiB }) {
   return "ok";
 }
 
-// N8 Tray's lease (run/host.json): fresh and hosting VoiceDock.
+// Traybay's lease (run/host.json): fresh and hosting VoiceDock.
 function hostLeaseFresh({ runDir, now = Date.now, readFile = fs.readFileSync } = {}) {
   if (!runDir) return false;
   try {
@@ -67,12 +67,12 @@ function createPressureMonitor({
     problemGiB: gibFromEnv(env, "VOICEDOCK_MEMORY_PROBLEM_GIB", 1.5),
   };
   const enabled = env.VOICEDOCK_MEMORY_WATCH !== "0";
-  let pushedAt = null;       // last level N8 Tray pushed
+  let pushedAt = null;       // last level Traybay pushed
   let candidate = null;      // { level, since }: a change waiting out its hold
   let lastFree = null;
   let timer = null;
 
-  // N8 Tray pushed a level: from now on it decides while its lease is fresh.
+  // Traybay pushed a level: from now on it decides while its lease is fresh.
   function pushed() {
     pushedAt = now();
     candidate = null;
@@ -80,7 +80,7 @@ function createPressureMonitor({
 
   function source() {
     if (!enabled) return "off";
-    return pushedAt != null && leaseFresh() ? "n8tray" : "hub";
+    return pushedAt != null && leaseFresh() ? "traybay" : "hub";
   }
 
   async function tick() {

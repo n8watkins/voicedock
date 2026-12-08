@@ -1,4 +1,4 @@
-// The VoiceDock tray process under a fresh N8 Tray lease: it shows no icon and
+// The VoiceDock tray process under a fresh Traybay lease: it shows no icon and
 // starts no Piper server. Runs the real voicedock-tray.js with its logs, pid
 // files, lock, settings and the lease in a throw-away folder. It never shows an
 // icon (the icon-showing path is covered by trayMode in tray-core.test.mjs and
@@ -41,7 +41,7 @@ test('a fresh lease that lists VoiceDock keeps the tray hidden and Piper unstart
   mkdirSync(dirname(leaseFile), { recursive: true });
   // This test process plays the host: its pid is alive for the whole test.
   const writeLease = () => writeFileSync(leaseFile, JSON.stringify({
-    contract: 2, host: 'n8tray', version: 'test', pid: process.pid, pidStartedAt: new Date().toISOString(),
+    contract: 3, host: 'traybay', version: 'test', pid: process.pid, pidStartedAt: new Date().toISOString(),
     heartbeat: new Date().toISOString(), hosting: ['voicedock'],
   }));
   writeLease();
@@ -49,7 +49,7 @@ test('a fresh lease that lists VoiceDock keeps the tray hidden and Piper unstart
   const child = spawn(process.execPath, [TRAY], { env, stdio: 'ignore' });
   try {
     const log = join(dir, 'logs', 'voicedock-tray.log');
-    const hosted = await waitFor(() => existsSync(log) && /Hosted by n8tray/.test(readFileSync(log, 'utf8')));
+    const hosted = await waitFor(() => existsSync(log) && /Hosted by traybay/.test(readFileSync(log, 'utf8')));
     assert.ok(hosted, 'the tray logs that it is hosted');
     // Two lease checks later it is still hidden and has started nothing.
     await new Promise((r) => setTimeout(r, 6000));

@@ -1,7 +1,7 @@
 // Per-engine memory caps and the hub's own free-memory reading (plan 5.5,
 // 5.6): soft caps wait for 30 s and a quiet moment, hard caps act at once;
 // pressure from free memory holds 10 s to get worse and 60 s to get better,
-// and stands down while N8 Tray pushes levels with a fresh lease.
+// and stands down while Traybay pushes levels with a fresh lease.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -88,7 +88,7 @@ test('caps follow the environment; 0 turns them off', async () => {
   assert.equal((await hub.list()).engines.find((e) => e.id === 'pocket').caps, null);
 });
 
-// ─── Free memory without N8 Tray ─────────────────────────────────────────
+// ─── Free memory without Traybay ─────────────────────────────────────────
 test('levels from free memory, with 10% hysteresis on the way back', () => {
   const limits = { attentionGiB: 3, problemGiB: 1.5 };
   assert.equal(levelFor(8, 'ok', limits), 'ok');
@@ -128,12 +128,12 @@ test('the hub reads free memory: 10 s to get worse, 60 s to get better', async (
   assert.equal(monitor.doc().freeGiB, 6);
 });
 
-test('N8 Tray pushing levels with a fresh lease takes over; a stale lease hands back', async () => {
+test('Traybay pushing levels with a fresh lease takes over; a stale lease hands back', async () => {
   const { hub, clock } = setup();
   let fresh = true;
   const monitor = createPressureMonitor({ hub, freeGiB: () => 1, now: () => clock.now, leaseFresh: () => fresh, log: quiet, env: {} });
   monitor.pushed();
-  assert.equal(monitor.source(), 'n8tray');
+  assert.equal(monitor.source(), 'traybay');
   clock.now += 20_000;
   assert.equal(await monitor.tick(), null);
   assert.equal(hub.pressure(), 'ok');

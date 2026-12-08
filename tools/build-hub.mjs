@@ -70,7 +70,7 @@ if (process.argv.includes('--smoke')) {
   const port = 7577;
   const runDir = mkdtempSync(join(tmpdir(), 'vd-hub-run-'));
   const started = Date.now();
-  const proc = spawn(exe, [], { cwd: piperDir, env: { ...process.env, PORT: String(port), KOKORO_PORT: '7578', N8TRAY_RUN_DIR: runDir }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const proc = spawn(exe, [], { cwd: piperDir, env: { ...process.env, PORT: String(port), KOKORO_PORT: '7578', TRAYBAY_RUN_DIR: runDir }, stdio: ['ignore', 'pipe', 'pipe'] });
   let output = '';
   proc.stdout.on('data', (c) => { output += c; });
   proc.stderr.on('data', (c) => { output += c; });

@@ -1,7 +1,7 @@
 /**
  * Kokoro on demand, run by the Piper server.
  *
- * The Piper server is always on while VoiceDock is (N8 Tray or the VoiceDock
+ * The Piper server is always on while VoiceDock is (Traybay or the VoiceDock
  * tray keeps it up), and it is cheap: about 35 MB, with no Piper process
  * while idle. Kokoro is heavy (300-700 MB while its model is loaded), so it
  * runs only while it is used:
@@ -21,7 +21,7 @@
  * - Crashes. A Kokoro that exits on its own with an error (or while starting)
  *   counts as a crash. The next start waits 1, 2, 4 ... 60 s after repeated
  *   crashes, and after 5 crashes in 10 minutes Kokoro is "failed" until it
- *   is started by hand (POST /n8/v2/actions/engine.start) or the server restarts.
+ *   is started by hand (POST /traybay/v3/actions/engine.start) or the server restarts.
  *
  * A Kokoro someone else started (a systemd unit, a terminal) is left alone:
  * it is reported as running and never stopped from here.

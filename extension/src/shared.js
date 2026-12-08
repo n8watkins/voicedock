@@ -82,7 +82,7 @@ export function engineUsable(state) {
 }
 export const ENGINE_SEEN_KEY = 'engineSeen';
 
-// The hub's state words (the N8 Tray contract's vocabulary) in the
+// The hub's state words (the Traybay contract's vocabulary) in the
 // extension's.
 const HUB_STATE = {
   ready: 'ready',

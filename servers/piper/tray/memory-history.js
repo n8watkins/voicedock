@@ -1,7 +1,7 @@
 // Memory history for the VoiceDock engines: turns /health snapshots into CSV
 // rows, writes them to one file per day and prunes old days.
 //
-// CSV columns (shared with the n8voice N8 Tray module, which writes the same
+// CSV columns (shared with the n8voice Traybay module, which writes the same
 // format from PowerShell):
 //
 //   timestamp,engine,rss_mb,model_loaded,event,detail

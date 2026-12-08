@@ -5,7 +5,7 @@
  * null when the process is gone or the figure can't be read.
  *
  * Also the computer's free memory, for the hub's own pressure reading when
- * N8 Tray isn't there (hub/pressure.js).
+ * Traybay isn't there (hub/pressure.js).
  */
 
 const fs = require("fs");
