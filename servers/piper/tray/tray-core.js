@@ -158,8 +158,8 @@ function autostartPaths(platform = process.platform, env = process.env, home = o
   return { current: path.join(dir, 'voicedock-tray.desktop'), legacy: path.join(dir, 'piper-tts-tray.desktop') }; // legacy-name
 }
 
-// ─── Host lease (N8 Tray) ────────────────────────────────────────────────────
-// A host tray (N8 Tray) that shows VoiceDock in its own hub writes a lease
+// ─── Host lease (Traybay) ────────────────────────────────────────────────────
+// A host tray (Traybay) that shows VoiceDock in its own hub writes a lease
 // file every 5 s listing the apps it hosts. While a fresh lease lists
 // VoiceDock, this tray shows no icon and leaves Piper to the host, so there is
 // never a second icon or a second owner for the same server.
@@ -173,16 +173,17 @@ const LEASE_START_GRACE_MS = 30000;
 
 /** Where a host tray writes its lease, or null where there is none. */
 function hostLeasePath(platform = process.platform, env = process.env, home = os.homedir()) {
-  if (platform === 'win32') return path.join(env.LOCALAPPDATA || path.join(home, 'AppData', 'Local'), 'N8Tray', 'run', 'host.json');
-  if (platform === 'darwin') return path.join(home, 'Library', 'Application Support', 'N8Tray', 'run', 'host.json');
-  return env.XDG_RUNTIME_DIR ? path.join(env.XDG_RUNTIME_DIR, 'n8tray', 'host.json') : null;
+  if (env.TRAYBAY_RUN_DIR) return path.join(env.TRAYBAY_RUN_DIR, 'host.json');
+  if (platform === 'win32') return path.join(env.LOCALAPPDATA || path.join(home, 'AppData', 'Local'), 'Traybay', 'run', 'host.json');
+  if (platform === 'darwin') return path.join(home, 'Library', 'Application Support', 'Traybay', 'run', 'host.json');
+  return env.XDG_RUNTIME_DIR ? path.join(env.XDG_RUNTIME_DIR, 'traybay', 'host.json') : null;
 }
 
 /** The parsed lease, or null (missing, unreadable, half-written or not an object). */
 function readHostLease(file, readFile = (f) => fs.readFileSync(f, 'utf8')) {
   if (!file) return null;
   try {
-    // N8 Tray (Windows PowerShell) may write a UTF-8 BOM.
+    // Traybay (Windows PowerShell) may write a UTF-8 BOM.
     const lease = JSON.parse(readFile(file).replace(/^﻿/, ''));
     return lease && typeof lease === 'object' && !Array.isArray(lease) ? lease : null;
   } catch {

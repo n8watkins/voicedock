@@ -14,11 +14,11 @@
  * POST /presence                → the extension's heartbeat (hub/engines.js)
  * GET  /hub/events              → recent engine starts, stops and refusals
  * GET  /voices                  → Piper's voices (as before)
- * /n8/v2/*                      → N8 Tray contract v2, with a token (hub/n8tray.js)
+ * /traybay/v3/*                      → Traybay contract 3, with a token (hub/traybay.js)
  *
  * For one release, the routes the 1.1 extension uses stay:
  * POST /engines/kokoro/start, POST /engines/kokoro/stop (local programs
- * only: the PowerShell N8 Tray's n8voice), and Kokoro keeps
+ * only: the PowerShell tray's n8voice), and Kokoro keeps
  * answering on its own port 7478.
  *
  * Requires:
@@ -40,7 +40,7 @@ const { createKokoroLauncher, KOKORO_HOST, KOKORO_PORT } = require("./kokoro");
 const { createPocketLauncher, MAX_TEXT_CHARS: POCKET_MAX_CHARS } = require("./pocket");
 const { Readable } = require("stream");
 const { createHub } = require("./hub/engines");
-const { createControlPlane, appVersion, runDir } = require("./hub/n8tray");
+const { createControlPlane, appVersion, runDir, removeOldManifest } = require("./hub/traybay");
 const { createPressureMonitor, hostLeaseFresh } = require("./hub/pressure");
 
 // ─── Config ───────────────────────────────────────────────────────────────────
@@ -48,7 +48,7 @@ const { PORT, HOST, isLoopbackHost, exposureWarning } = require("./config"); // 
 const MAX_CHARS  = 8000;        // reasonable limit per request
 const KOKORO_MAX_CHARS = 4000;  // Kokoro's own limit
 const TIMEOUT_MS = 60_000;      // kill Piper if it hangs
-const MANAGED = process.argv.includes("--managed"); // started by N8 Tray
+const MANAGED = process.argv.includes("--managed"); // started by Traybay
 
 // Paths can be overridden for non-standard installs or macOS/Linux setups.
 const DEFAULT_PIPER_BIN = process.platform === "win32"
@@ -109,19 +109,19 @@ app.locals.hub = createHub({
   piperInstalled: () => require("fs").existsSync(PIPER_BIN),
 });
 
-// N8 Tray's control plane comes first: it refuses any request with an Origin,
+// Traybay's control plane comes first: it refuses any request with an Origin,
 // so it must not pass through the extension CORS below.
 function stopServer(reason) {
   console.log(`[hub] stopping: ${reason}`);
   app.locals.hub.stopAll(reason);
   process.exit(0);
 }
-// Free memory, read by the hub itself until N8 Tray pushes a pressure level.
+// Free memory, read by the hub itself until Traybay pushes a pressure level.
 app.locals.memory = createPressureMonitor({
   hub: app.locals.hub,
   leaseFresh: () => hostLeaseFresh({ runDir: runDir() }),
 });
-app.locals.n8 = createControlPlane({
+app.locals.traybay = createControlPlane({
   onPressurePushed: () => app.locals.memory.pushed(),
   hub: app.locals.hub,
   kokoro,
@@ -130,7 +130,7 @@ app.locals.n8 = createControlPlane({
   onStop: (reason) => app.locals.onStop(reason),
 });
 app.locals.onStop = stopServer;
-app.use("/n8/v2", app.locals.n8.router);
+app.use("/traybay/v3", app.locals.traybay.router);
 
 function isAllowedOrigin(origin) {
   // CLI tools and same-process scripts usually do not send Origin. Browser pages do.
@@ -254,16 +254,16 @@ app.post("/engines/kokoro/start", async (_req, res) => {
   }
 });
 
-// The PowerShell N8 Tray's n8voice (frozen until the Tauri tray replaces it)
+// The PowerShell tray's n8voice (frozen until the Tauri tray replaces it)
 // stops Kokoro here, for one release. Stopping is not the data plane's
 // business (contract section 9), so only a local program may: any request
-// with an Origin (a web page, any extension) is refused. N8 Tray's own way is
-// POST /n8/v2/actions/engine.stop, with the token.
+// with an Origin (a web page, any extension) is refused. Traybay's own way is
+// POST /traybay/v3/actions/engine.stop, with the token.
 app.post("/engines/kokoro/stop", async (req, res) => {
   if (req.get("Origin") !== undefined) {
-    return res.status(403).json({ error: "Only N8 Tray stops engines." });
+    return res.status(403).json({ error: "Only Traybay stops engines." });
   }
-  res.json({ ok: true, stopped: await app.locals.hub.stopEngine("kokoro", "asked by the PowerShell N8 Tray") });
+  res.json({ ok: true, stopped: await app.locals.hub.stopEngine("kokoro", "asked by the PowerShell tray") });
 });
 
 // ─── Validation Helpers ───────────────────────────────────────────────────────
@@ -665,18 +665,19 @@ async function cleanOutputDir() {
 async function start() {
   await cleanOutputDir();
   const defaultVoice = defaultVoiceFrom(await installedVoices());
-  // The token is written before the hub serves (contract v2, section 9).
+  // The token is written before the hub serves (contract 3, section 9).
   let runFolder = null;
   try {
-    runFolder = app.locals.n8.prepare();
+    removeOldManifest(); // the contract 2 manifest; goes with Traybay's R2 (see hub/traybay.js)
+    runFolder = app.locals.traybay.prepare();
   } catch (err) {
-    console.warn(`[n8tray] control plane off: ${err.message}`);
+    console.warn(`[traybay] control plane off: ${err.message}`);
   }
-  app.locals.n8.startSampling();
+  app.locals.traybay.startSampling();
   app.locals.hub.start();
   app.locals.memory.start();
   return app.listen(PORT, HOST, () => {
-    console.log(`\n🔊 VoiceDock hub v${version}${MANAGED ? " (started by N8 Tray)" : ""}`);
+    console.log(`\n🔊 VoiceDock hub v${version}${MANAGED ? " (started by Traybay)" : ""}`);
     console.log(`   Running at http://${HOST}:${PORT}`);
     console.log(`   Health:  GET  http://${HOST}:${PORT}/health`);
     console.log(`   TTS:     POST http://${HOST}:${PORT}/tts`);
@@ -684,7 +685,7 @@ async function start() {
     console.log(`\n   Piper bin: ${PIPER_BIN}`);
     console.log(`   Voice dir: ${VOICE_DIR}`);
     console.log(`   Default voice: ${defaultVoice}`);
-    console.log(`   N8 Tray:   ${runFolder ? `/n8/v2 (token in ${runFolder})` : "off (no runtime folder)"}`);
+    console.log(`   Traybay:   ${runFolder ? `/traybay/v3 (token in ${runFolder})` : "off (no runtime folder)"}`);
     console.log(`\n   Press Ctrl+C to stop.\n`);
     const warning = exposureWarning(HOST, PORT);
     if (warning) console.warn(warning + "\n");

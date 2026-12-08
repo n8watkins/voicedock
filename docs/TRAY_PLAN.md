@@ -1,12 +1,12 @@
-# N8 Tray: the `n8voice` module for both engines
+# Traybay: the `n8voice` module for both engines
 
 Status: built.
-The module lives in the N8 Tray repo at `C:\Users\natha\scripts\n8tray\n8voice` (n8watkins/n8tray-modules#6, N8 Tray 0.12.0; the repo was named `n8tray` until 2026-11-09) and replaced `n8piper` on 2026-11-02.
+The module lived in the retired PowerShell tray, in its `n8voice` folder, and replaced `n8piper` on 2026-11-02.
 Its README there is the reference for settings and behavior; this page records the design and the decisions behind it.
 
 ## Goal
 
-One N8 Tray module, **`n8voice`** (shown as "VoiceDock"), that shows and controls both VoiceDock engines and keeps a memory history:
+One Traybay module, **`n8voice`** (shown as "VoiceDock"), that shows and controls both VoiceDock engines and keeps a memory history:
 
 - **Piper** on Windows: the Node server in `servers/piper`, port 7477.
 - **Kokoro** in WSL: the Python server in `servers/kokoro`, port 7478, run by the systemd user unit `kokoro-tts`.
@@ -15,7 +15,7 @@ The tray answers "can VoiceDock read right now, with which engines, and what doe
 
 ## Rules from the tray guide that shaped it
 
-From N8 Tray's `TRAY_MODULE_GUIDE.md`:
+From Traybay's `TRAY_MODULE_GUIDE.md`:
 
 - Process running is not enough for servers: use an HTTP health check with a short timeout.
 - Never call `wsl.exe` unless needed, because any `wsl.exe` call boots the VM and undoes `wsl --shutdown`.
@@ -25,9 +25,9 @@ From N8 Tray's `TRAY_MODULE_GUIDE.md`:
 ## Layout
 
 ```
-C:\Users\natha\scripts\n8tray\n8voice\
+n8voice\
 ├── modular.json                id n8voice, name VoiceDock
-├── n8voice.ps1                 wrapper N8 Tray launches; also -Kokoro start|stop|restart and -Report
+├── n8voice.ps1                 wrapper Traybay launches; also -Kokoro start|stop|restart and -Report
 ├── start-n8voice.bat           run the wrapper on its own
 ├── config\settings.example.json
 ├── config\settings.json        (not committed)
@@ -65,7 +65,7 @@ C:\Users\natha\scripts\n8tray\n8voice\
 
 **Status and memory:**
 
-- N8 Tray checks both `/health` endpoints over plain HTTP with a 300 ms timeout; that never touches `wsl.exe`.
+- Traybay checks both `/health` endpoints over plain HTTP with a 300 ms timeout; that never touches `wsl.exe`.
 - n8voice writes `logs\status.json` every 5 s (each engine's memory, Kokoro's model state, the WSL VM's used memory from devguard's status file) and the tray poller reads it.
 - With Kokoro not answering, the panel shows "WSL off" when devguard's status file is stale and "Not reachable" otherwise.
 - Every 60 s n8voice appends `timestamp,engine,rss_mb,model_loaded,event,detail` rows to `logs\memory\memory-YYYY-MM-DD.csv` (the format in `servers/piper/tray/memory-history.js`), kept 30 days.
@@ -90,11 +90,11 @@ The right-click menu shows one status line, for example `VoiceDock: Piper runnin
 
 ## Migration from n8piper (done 2026-11-02)
 
-1. N8 Tray rewrites a `piper-tts` module entry in `config\settings.json` to `n8voice` on load, keeping `enabled` and `autoStart`. <!-- legacy-name -->
+1. Traybay rewrites a `piper-tts` module entry in `config\settings.json` to `n8voice` on load, keeping `enabled` and `autoStart`. <!-- legacy-name -->
 2. `n8piper\config\settings.json` `server.*` was copied to `n8voice\config\settings.json` `piper.*`.
 3. The `n8piper` folder was removed from the repo; its code is in git history (`git log -- n8piper`).
 
-Rollback: `config\settings.pre-n8voice.bak` and `config\n8piper-settings.pre-n8voice.bak` in the N8 Tray folder hold the old settings, and `git checkout 18cd5af -- n8piper n8tray.ps1` restores the old module and tray.
+Rollback: `config\settings.pre-n8voice.bak` and `config\n8piper-settings.pre-n8voice.bak` in the PowerShell tray's folder hold the old settings.
 
 ## Decisions
 

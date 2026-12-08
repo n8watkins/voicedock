@@ -105,9 +105,9 @@ It shows both VoiceDock engines in one menu:
 
 The tooltip reads like `VoiceDock | Piper 22 MB · Kokoro 47 MB (model unloaded)`.
 
-**Hosted by N8 Tray.** N8 Tray writes a lease file every 5 s listing the apps it shows in its own hub (`%LOCALAPPDATA%\N8Tray\run\host.json` on Windows).
-While that lease is fresh (heartbeat under 15 s old, host process alive) and lists `voicedock`, this tray shows no icon, starts no Piper server and records no memory history: N8 Tray runs VoiceDock then.
-When the lease goes stale (N8 Tray quit or crashed) the icon comes back within about 15 s and the tray starts Piper as usual; when N8 Tray returns, the icon goes away again and a Piper server this tray started keeps running for N8 Tray to adopt.
+**Hosted by Traybay.** Traybay writes a lease file every 5 s listing the apps it shows in its own hub (`%LOCALAPPDATA%\Traybay\run\host.json` on Windows).
+While that lease is fresh (heartbeat under 15 s old, host process alive) and lists `voicedock`, this tray shows no icon, starts no Piper server and records no memory history: Traybay runs VoiceDock then.
+When the lease goes stale (Traybay quit or crashed) the icon comes back within about 15 s and the tray starts Piper as usual; when Traybay returns, the icon goes away again and a Piper server this tray started keeps running for Traybay to adopt.
 At start, a stale lease that lists VoiceDock gets 30 s for its host to come up first, since both trays start at sign-in.
 
 Tray files:
@@ -147,12 +147,12 @@ CI builds and checks it on Windows, macOS (Apple silicon) and Linux (x64 and arm
 
 ```bash
 ./voicedock-hub                    # the hub, as node server.js
-./voicedock-hub manifest install   # N8 Tray's manifest, running this executable
+./voicedock-hub manifest install   # Traybay's manifest, running this executable
 ./voicedock-hub engines catalog    # engines.js, without Node
 ```
 
 It stays in `servers/piper`, beside `server.js`: it finds Piper, Kokoro, the catalog and installed engines from there.
-Downloads of these builds are not published yet: the executables are unsigned, and signing comes with N8 Tray's release work.
+Downloads of these builds are not published yet: the executables are unsigned, and signing comes with Traybay's release work.
 
 ## Engines from the signed catalog
 

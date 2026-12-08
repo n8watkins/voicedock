@@ -1,13 +1,13 @@
 /**
- * N8 Tray contract v2 for the VoiceDock hub (spec: n8watkins/n8tray,
- * spec/contract-v2.md, pinned at v0.1.0).
+ * Traybay contract 3 for the VoiceDock hub (spec: n8watkins/traybay,
+ * spec/contract-v3.md, pinned at v0.8.0).
  *
- * - The manifest (voicedock.json in the per-user modules folder) says how N8
- *   Tray starts, stops and reads the hub. `node n8tray-manifest.js install`
+ * - The manifest (voicedock.json in the per-user modules folder) says how
+ *   Traybay starts, stops and reads the hub. `node traybay-manifest.js install`
  *   writes it; `npm run setup` and the Windows deploy run that.
  * - The token: 64 hex characters in <run>/voicedock.token, written at every
  *   start before the hub serves, readable by this user only.
- * - The control plane, /n8/v2/*: status, actions (stop, engine.start,
+ * - The control plane, /traybay/v3/*: status, actions (stop, engine.start,
  *   engine.stop) and memory pressure. Every request needs the token; any
  *   Origin header or a Host other than 127.0.0.1/localhost with this port is
  *   refused, so neither a web page nor DNS rebinding can reach it.
@@ -28,7 +28,7 @@ const APP_ID = "voicedock";
 const { SERVERS_DIR, PIPER_DIR } = require("./paths");
 const STATUS_INTERVAL_SECONDS = 5;
 
-// The version N8 Tray shows: the VoiceDock release this checkout is.
+// The version Traybay shows: the VoiceDock release this checkout is.
 function appVersion() {
   for (const file of [path.join(SERVERS_DIR, "..", "package.json"), path.join(PIPER_DIR, "package.json")]) {
     try {
@@ -41,24 +41,24 @@ function appVersion() {
 
 // ─── Folders (spec section 2) ─────────────────────────────────────────────
 function runDir({ env = process.env, platform = process.platform, home = os.homedir() } = {}) {
-  if (env.N8TRAY_RUN_DIR) return env.N8TRAY_RUN_DIR;
+  if (env.TRAYBAY_RUN_DIR) return env.TRAYBAY_RUN_DIR;
   if (platform === "win32") {
     const base = env.LOCALAPPDATA || path.join(home, "AppData", "Local");
-    return path.join(base, "N8Tray", "run");
+    return path.join(base, "Traybay", "run");
   }
-  if (platform === "darwin") return path.join(home, "Library", "Application Support", "N8Tray", "run");
-  return env.XDG_RUNTIME_DIR ? path.join(env.XDG_RUNTIME_DIR, "n8tray") : null;
+  if (platform === "darwin") return path.join(home, "Library", "Application Support", "Traybay", "run");
+  return env.XDG_RUNTIME_DIR ? path.join(env.XDG_RUNTIME_DIR, "traybay") : null;
 }
 
 function modulesDir({ env = process.env, platform = process.platform, home = os.homedir() } = {}) {
-  if (env.N8TRAY_MODULES_DIR) return env.N8TRAY_MODULES_DIR;
+  if (env.TRAYBAY_MODULES_DIR) return env.TRAYBAY_MODULES_DIR;
   if (platform === "win32") {
     const base = env.LOCALAPPDATA || path.join(home, "AppData", "Local");
-    return path.join(base, "N8Tray", "modules");
+    return path.join(base, "Traybay", "modules");
   }
-  if (platform === "darwin") return path.join(home, "Library", "Application Support", "N8Tray", "modules");
+  if (platform === "darwin") return path.join(home, "Library", "Application Support", "Traybay", "modules");
   const data = env.XDG_DATA_HOME || path.join(home, ".local", "share");
-  return path.join(data, "n8tray", "modules");
+  return path.join(data, "traybay", "modules");
 }
 
 // The runtime folder is this user's only. Whoever creates it first sets that:
@@ -84,11 +84,11 @@ function writeAtomic(file, text, mode) {
 
 // ─── The manifest (spec section 3) ─────────────────────────────────────────
 // program: the single-file hub (piper/voicedock-hub.exe), run directly;
-// without it N8 Tray runs piper/server.js with Node.
+// without it Traybay runs piper/server.js with Node.
 function buildManifest({ port = 7477, installDir = SERVERS_DIR, version = appVersion(), platform = process.platform, program = null } = {}) {
   const piperExe = platform === "win32" ? "piper/piper/piper.exe" : "piper/piper/piper";
   return {
-    contract: 2,
+    contract: 3,
     id: APP_ID,
     name: "VoiceDock",
     version,
@@ -97,7 +97,7 @@ function buildManifest({ port = 7477, installDir = SERVERS_DIR, version = appVer
     icon: "piper/tray/assets/online.png",
     installDir,
     platforms: ["windows", "macos", "linux"],
-    status: { type: "http", url: `http://127.0.0.1:${port}/n8/v2/status`, intervalSeconds: 3, timeoutMs: 300 },
+    status: { type: "http", url: `http://127.0.0.1:${port}/traybay/v3/status`, intervalSeconds: 3, timeoutMs: 300 },
     run: program
       ? { program, args: ["--managed"], cwd: "piper", stop: { type: "http", graceSeconds: 10 } }
       : { interpreter: "node", script: "piper/server.js", args: ["--managed"], cwd: "piper", stop: { type: "http", graceSeconds: 10 } },
@@ -133,11 +133,31 @@ function buildManifest({ port = 7477, installDir = SERVERS_DIR, version = appVer
   };
 }
 
+// The contract 2 manifest this app wrote before Traybay 0.8.0 (the old modules
+// folder). Remove this function, and its two calls, in VoiceDock's first
+// release after Traybay's R2 (the end of the contract 2 bridge).
+function removeOldManifest({ env = process.env, platform = process.platform, home = os.homedir(), dir = null } = {}) {
+  let old = dir;
+  if (!old) {
+    if (platform === "win32") old = path.join(env.LOCALAPPDATA || path.join(home, "AppData", "Local"), "N8Tray", "modules"); // legacy-name
+    else if (platform === "darwin") old = path.join(home, "Library", "Application Support", "N8Tray", "modules"); // legacy-name
+    else old = path.join(env.XDG_DATA_HOME || path.join(home, ".local", "share"), "n8tray", "modules"); // legacy-name
+  }
+  const file = path.join(old, `${APP_ID}.json`);
+  try {
+    fs.rmSync(file);
+    return file;
+  } catch (_) {
+    return null;
+  }
+}
+
 function installManifest(options = {}) {
   const dir = options.modulesDir || modulesDir();
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${APP_ID}.json`);
   writeAtomic(file, JSON.stringify(buildManifest(options), null, 2) + "\n");
+  removeOldManifest({ dir: options.oldModulesDir });
   return file;
 }
 
@@ -263,7 +283,7 @@ function createControlPlane({ hub, kokoro, pocket = null, readers, onStop, onPre
     if (!resources || !components) await sample();
     const failed = components.filter((c) => c.state === "failed");
     const doc = {
-      contract: 2,
+      contract: 3,
       id: APP_ID,
       version,
       updatedAt: new Date(now()).toISOString(),
@@ -326,7 +346,7 @@ function createControlPlane({ hub, kokoro, pocket = null, readers, onStop, onPre
     const launcher = launchers[component];
     const name = hub.descriptors[component].name;
     if (launcher.owned()) {
-      await hub.stopEngine(component, "asked by N8 Tray");
+      await hub.stopEngine(component, "asked by Traybay");
       return { outcome: "ok" };
     }
     if (await launcher.health(400)) return { outcome: "refused", message: `This ${name} was started outside VoiceDock, so VoiceDock leaves it alone.` };
@@ -346,7 +366,7 @@ function createControlPlane({ hub, kokoro, pocket = null, readers, onStop, onPre
     const id = req.params.id;
     if (id === "stop") {
       res.json({ outcome: "ok", message: "Stopping." });
-      res.on("finish", () => onStop("asked by N8 Tray"));
+      res.on("finish", () => onStop("asked by Traybay"));
       return;
     }
     if (id !== "engine.start" && id !== "engine.stop") return res.status(404).json({ error: `Unknown action: ${id}` });
@@ -360,7 +380,7 @@ function createControlPlane({ hub, kokoro, pocket = null, readers, onStop, onPre
   router.post("/pressure", async (req, res) => {
     const level = req.body?.level;
     try {
-      await hub.setPressure(level, { source: "n8tray" });
+      await hub.setPressure(level, { source: "traybay" });
       onPressurePushed(level);
       await sample().catch(() => {});
       res.json({ outcome: "ok" });
@@ -377,6 +397,6 @@ function createControlPlane({ hub, kokoro, pocket = null, readers, onStop, onPre
 }
 
 module.exports = {
-  APP_ID, runDir, modulesDir, ensureRunDir, buildManifest, installManifest, uninstallManifest,
+  APP_ID, runDir, modulesDir, removeOldManifest, ensureRunDir, buildManifest, installManifest, uninstallManifest,
   createControlPlane, appVersion, summaryFor,
 };

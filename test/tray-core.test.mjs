@@ -121,19 +121,20 @@ test('the recorded Piper pid is read from the new pid file, then the 1.1 one', (
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-// ─── Host lease (N8 Tray) ────────────────────────────────────────────────────
+// ─── Host lease (Traybay) ────────────────────────────────────────────────────
 const NOW = Date.parse('2026-11-09T18:04:10Z');
 const lease = (extra = {}) => ({
-  contract: 2, host: 'n8tray', version: '0.26.0', pid: 9124, pidStartedAt: '2026-11-09T08:01:40Z',
+  contract: 3, host: 'traybay', version: '0.26.0', pid: 9124, pidStartedAt: '2026-11-09T08:01:40Z',
   heartbeat: new Date(NOW - 3000).toISOString(), hosting: ['voicedock'], ...extra,
 });
 
-test('the host lease lives in N8 Tray\'s run folder on each OS', () => {
+test('the host lease lives in Traybay\'s run folder on each OS', () => {
   assert.equal(core.hostLeasePath('win32', { LOCALAPPDATA: 'C:\\Users\\a\\AppData\\Local' }, 'C:\\Users\\a'),
-    join('C:\\Users\\a\\AppData\\Local', 'N8Tray', 'run', 'host.json'));
-  assert.equal(core.hostLeasePath('darwin', {}, '/Users/a'), join('/Users/a', 'Library', 'Application Support', 'N8Tray', 'run', 'host.json'));
-  assert.equal(core.hostLeasePath('linux', { XDG_RUNTIME_DIR: '/run/user/1000' }, '/home/a'), join('/run/user/1000', 'n8tray', 'host.json'));
+    join('C:\\Users\\a\\AppData\\Local', 'Traybay', 'run', 'host.json'));
+  assert.equal(core.hostLeasePath('darwin', {}, '/Users/a'), join('/Users/a', 'Library', 'Application Support', 'Traybay', 'run', 'host.json'));
+  assert.equal(core.hostLeasePath('linux', { XDG_RUNTIME_DIR: '/run/user/1000' }, '/home/a'), join('/run/user/1000', 'traybay', 'host.json'));
   assert.equal(core.hostLeasePath('linux', {}, '/home/a'), null, 'no runtime dir, no host');
+  assert.equal(core.hostLeasePath('win32', { TRAYBAY_RUN_DIR: '/tmp/run', LOCALAPPDATA: 'C:\\x' }, 'C:\\Users\\a'), join('/tmp/run', 'host.json'), 'TRAYBAY_RUN_DIR wins');
 });
 
 test('reading the lease tolerates a BOM and refuses anything that is not a lease object', () => {

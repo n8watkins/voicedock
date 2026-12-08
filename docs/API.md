@@ -160,21 +160,21 @@ The hub decides when each engine runs (`servers/piper/hub/engines.js`):
 - **Pocket TTS** runs Kyutai's `pocket-tts serve` with int8 weights (`POCKET_QUANTIZE=0` turns that off) on a free loopback port only the hub knows. The hub passes it only a built-in voice name, never a path or URL, and hides any Hugging Face token, so it always loads the weights without voice cloning.
 - **No browser, no engines.** Once the extension has sent a heartbeat, 5 minutes without one (`VOICEDOCK_NO_CLIENT_STOP_SECONDS`) stop every engine that is not speaking.
 - **Crashes.** A crashed Kokoro starts again on the next read, after 1, 2, 4 ... 60 s when it keeps crashing, and is `failed` after 5 crashes in 10 minutes until it is started by hand.
-- **Memory pressure**, pushed by N8 Tray, or read by the hub itself when N8 Tray isn't there (`hub/pressure.js`: free memory every 10 s; `attention` below 3 GiB and `problem` below 1.5 GiB for 10 s, 60 s and 10% headroom to relax; `VOICEDOCK_MEMORY_ATTENTION_GIB`, `VOICEDOCK_MEMORY_PROBLEM_GIB`, `VOICEDOCK_MEMORY_WATCH=0` turns it off). Once N8 Tray has pushed a level and its host lease is fresh, its word stands. `attention` releases idle models (stops an idle Pocket TTS) and refuses warm-ups; `problem` stops engines that are not speaking and refuses to start a heavy one (`503`, `"reason": "low-memory"`).
+- **Memory pressure**, pushed by Traybay, or read by the hub itself when Traybay isn't there (`hub/pressure.js`: free memory every 10 s; `attention` below 3 GiB and `problem` below 1.5 GiB for 10 s, 60 s and 10% headroom to relax; `VOICEDOCK_MEMORY_ATTENTION_GIB`, `VOICEDOCK_MEMORY_PROBLEM_GIB`, `VOICEDOCK_MEMORY_WATCH=0` turns it off). Once Traybay has pushed a level and its host lease is fresh, its word stands. `attention` releases idle models (stops an idle Pocket TTS) and refuses warm-ups; `problem` stops engines that are not speaking and refuses to start a heavy one (`503`, `"reason": "low-memory"`).
 - **Memory caps per engine.** Over its soft cap (Kokoro 900 MB, Pocket TTS 1400 MB; `VOICEDOCK_KOKORO_SOFT_CAP_MB`, `VOICEDOCK_POCKET_SOFT_CAP_MB`, 0 turns them off) for 30 s, an engine stops at the next moment it is not speaking, and the next read starts it fresh. Over its hard cap (1.5 times the soft one) it stops at once; a read it cut off gets `503` with the reason in `error`. Both are `cap` events in `/hub/events`.
 
 Same origin rule as every route.
 
 | Method | Path | Does |
 | --- | --- | --- |
-| `GET` | `/engines` | `{ api: 2, pressure, memory, presence, policy, engines: [...] }`. `memory`: who reads the pressure (`"hub"`, `"n8tray"` or `"off"`), the free memory the hub last read (`freeGiB`) and its thresholds. Each engine: `id`, `name`, `heavy`, `state`, `installed`, `running`, `startsOnDemand`, `speaking`, `voices`, `rssMb`, `detail` (one line for people), `setup` (what is missing, or null), `coldStart` (`estimateMs` to first audio, `budgetMs`, and Kokoro's measured `processMs` and `modelLoadMs`). Kokoro and Pocket TTS also have `owned`, `pid`, `modelLoaded`, `lastError`, `stopsInSeconds` and `caps` (`softMb`, `hardMb`, or null when off). |
+| `GET` | `/engines` | `{ api: 2, pressure, memory, presence, policy, engines: [...] }`. `memory`: who reads the pressure (`"hub"`, `"traybay"` or `"off"`), the free memory the hub last read (`freeGiB`) and its thresholds. Each engine: `id`, `name`, `heavy`, `state`, `installed`, `running`, `startsOnDemand`, `speaking`, `voices`, `rssMb`, `detail` (one line for people), `setup` (what is missing, or null), `coldStart` (`estimateMs` to first audio, `budgetMs`, and Kokoro's measured `processMs` and `modelLoadMs`). Kokoro and Pocket TTS also have `owned`, `pid`, `modelLoaded`, `lastError`, `stopsInSeconds` and `caps` (`softMb`, `hardMb`, or null when off). |
 | `POST` | `/tts` | As above, plus `engine`: `"piper"` (default), `"kokoro"` or `"pocket"`. A Kokoro or Pocket read starts the engine if needed and waits for it; Pocket's WAV streams through as it is made (chunked), and `voice` must be one of its 26 voice names. `409` with `"reason": "not-installed"`, `503` with `"reason": "low-memory"` or `"failed"`. |
 | `POST` | `/engines/:id/warm` | Starts a heavy engine without waiting: `202 {"outcome": "ok", "state": "starting", "expectedMs"}`, `200 {"outcome": "already"}`, or `409`/`503` with `"outcome": "refused"` and a `reason`. |
 | `GET` | `/engines/:id/voices` | An engine's voices, without starting it: Kokoro's from its voices file, Pocket TTS's 26 built-in names. `404` when it isn't set up. |
 | `POST` | `/presence` | The extension's heartbeat: `{ "extensionVersion", "activeEngine", "reading" }`. Sent on browser start, every minute, when the popup opens and on every read. |
 | `GET` | `/hub/events` | The last 100 engine events: starts with their time to ready, stops with the reason, refusals, pressure changes. |
 | `POST` | `/engines/kokoro/start` | The 1.1 extension's route, kept for one release. |
-| `POST` | `/engines/kokoro/stop` | For the PowerShell N8 Tray's n8voice, for one release: `{"ok": true, "stopped"}`. Refused (`403`) for any request with an `Origin`, so no web page or extension can stop an engine. |
+| `POST` | `/engines/kokoro/stop` | For the PowerShell tray's n8voice, for one release: `{"ok": true, "stopped"}`. Refused (`403`) for any request with an `Origin`, so no web page or extension can stop an engine. |
 
 | `state` | Means | The extension shows |
 | --- | --- | --- |
@@ -185,23 +185,23 @@ Same origin rule as every route.
 | `failed` | Keeps crashing; `detail` says why | Installed but not running |
 | `not-installed`, `needs-setup` | Not set up, or partly (`setup` says what is missing) | Not installed |
 
-## N8 Tray: contract v2
+## Traybay: contract 3
 
-The hub follows the [N8 Tray contract v2](https://github.com/n8watkins/n8tray/blob/v0.1.0/spec/contract-v2.md), so N8 Tray can start, stop and measure it (`servers/piper/hub/n8tray.js`):
+The hub follows the [Traybay contract 3](https://github.com/n8watkins/traybay/blob/v0.8.0/spec/contract-v3.md), so Traybay can start, stop and measure it (`servers/piper/hub/traybay.js`):
 
-- **Manifest.** `node servers/piper/n8tray-manifest.js install` writes `voicedock.json` to the per-user modules folder (`%LOCALAPPDATA%\N8Tray\modules` on Windows); `npm run setup` runs it.
-- **Token.** At every start the hub writes 64 random hex characters to `voicedock.token` in N8 Tray's runtime folder (`%LOCALAPPDATA%\N8Tray\run`), readable by this user only.
-- **Control plane.** `GET /n8/v2/status` (state, a component per engine, the extension's presence, and the memory, CPU and start time of every process the hub owns: itself, Kokoro and its venv launcher, the Piper readers), `POST /n8/v2/actions/stop`, `engine.start` and `engine.stop` (with `"component"`), and `POST /n8/v2/pressure`.
+- **Manifest.** `node servers/piper/traybay-manifest.js install` writes `voicedock.json` to the per-user modules folder (`%LOCALAPPDATA%\Traybay\modules` on Windows); `npm run setup` runs it. Installing, and every hub start, also remove the contract 2 manifest an older VoiceDock wrote to the old modules folder (that cleanup goes in the first release after Traybay's R2).
+- **Token.** At every start the hub writes 64 random hex characters to `voicedock.token` in Traybay's runtime folder (`%LOCALAPPDATA%\Traybay\run`), readable by this user only.
+- **Control plane.** `GET /traybay/v3/status` (state, a component per engine, the extension's presence, and the memory, CPU and start time of every process the hub owns: itself, Kokoro and its venv launcher, the Piper readers), `POST /traybay/v3/actions/stop`, `engine.start` and `engine.stop` (with `"component"`), and `POST /traybay/v3/pressure`.
   Every request needs `Authorization: Bearer <token>`; a request with any `Origin`, or a `Host` other than `127.0.0.1` or `localhost` with this port, gets `403`.
 
-CI runs the contract's conformance kit (`n8tray-contract check` and `probe`) against the hub on every pull request.
+CI runs the contract's conformance kit (`traybay-contract check` and `probe`) against the hub on every pull request.
 
 ## Tests
 
 - `test/piper-server.test.mjs`: Piper routes, error shapes, the origin check and the memory fields while a (fake) `piper` reads (no `piper.exe` needed).
 - `test/piper-memory.test.mjs`: Piper reader tracking and memory sampling.
 - `test/kokoro-launcher.test.mjs`: Kokoro on demand (start, shared starts, stop, a Piper read stopping it) and the 1.1 routes, with a fake process.
-- `test/hub.test.mjs`: the engine policy (on demand, no-heartbeat stop, pressure, crashes), the N8 Tray control plane and Kokoro reads through the hub.
+- `test/hub.test.mjs`: the engine policy (on demand, no-heartbeat stop, pressure, crashes), the Traybay control plane and Kokoro reads through the hub.
 - `servers/kokoro/tests/test_server.py`: Kokoro routes, error shapes, the origin check and CORS, with a fake engine (no model needed).
 
 `npm test` runs both.
