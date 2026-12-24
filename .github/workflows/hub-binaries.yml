@@ -16,8 +16,6 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/hub-binaries.yml"
-  push:
-    branches: [master]
   workflow_dispatch:
 
 permissions:
