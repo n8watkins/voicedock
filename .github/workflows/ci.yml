@@ -1,9 +1,12 @@
 # Tests and the extension build on every pull request and push to master:
 # the extension (node --test), the Piper server contract (node --test, needs
 # servers/piper dependencies) and the Kokoro server (python unittest, stdlib).
-# A push to master runs only that "test" job, which catches two pull requests
-# that pass alone and break together. The browser tests and the Traybay
-# contract already passed on the pull request; "Run workflow" runs all three.
+# A push to master skips the browser tests ("Run workflow" runs everything).
+# They run on every pull request but are not a required check, so an automatic
+# merge can land before they end; the next pull request runs them on top of
+# whatever was merged. "test" stays on master to catch two pull requests that
+# pass alone and break together, and "contract" stays because only a run on
+# master saves the conformance kit that pull requests start from.
 name: CI
 
 on:
@@ -97,7 +100,6 @@ jobs:
   # against the kit's test tray (token, auth, Origin and Host refusals, the
   # status document, resources and ownership, pressure, an engine action).
   contract:
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
